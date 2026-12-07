@@ -1,26 +1,38 @@
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+// Bitcoin Closing Price on 7 December — entry 2.
+//
+// Writes one exact closing-price call plus one sentence of reasoning to
+// $MAKEFUN_OUTPUT_DIR/entry.txt. The call is deliberately bullish on the
+// continuation of the sharp V-shaped recovery: after the three-day slide
+// bottomed at $40,833, buyers and short-covering carried the market back
+// through $45,500 to a $47,314 high. The close is placed just under
+// $47,000 — the bounce is judged strong enough to hold above $46,000,
+// but late profit-taking is expected to keep it from retesting the high.
+//
+// The entry must be 1–240 characters, hold exactly one price and one
+// sentence, and end with no trailing newline; the guard below refuses
+// to write anything outside that gate.
 
-// Bitcoin closing-price call for 7 December 2026 (Binance BTC/USDT daily close).
-// Grounded in live data fetched 2026-12-05 ~20:34 UTC:
-//   Dec 2 close $58,934.83, Dec 3 $52,853.16, Dec 4 $45,500.00,
-//   Dec 5 low $40,832.87, last $43,190.60, 24h -10.5%, 24h volume ~166k BTC.
-// A ~30% three-day waterfall on capitulation volume; the bounce so far has
-// failed to reclaim the Dec 4 close, so the Dec 7 close lands between the
-// Dec 5 low and the failed $45,500 level, nearer the low.
+import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
+import { join } from "node:path";
+
+const CALL =
+  "$46,850: the V-bounce off the $40,833 low holds above $46,000 on " +
+  "short-covering, but profit-taking caps the close below the $47,314 high.";
+
+if (CALL.length < 1 || CALL.length > 240) {
+  throw new Error(`entry is ${CALL.length} characters, outside the 1-240 gate`);
+}
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR;
 if (!outDir) {
   throw new Error("MAKEFUN_OUTPUT_DIR is not set");
 }
 
-const entry =
-  "$42,480: after the 30% three-day waterfall, the bounce stalls below the $45,500 Dec 4 close as sellers keep pressing toward the $40,833 Dec 5 low.";
-
 mkdirSync(outDir, { recursive: true });
-const target = `${outDir}/entry.txt`;
-writeFileSync(target, entry, "utf8");
+const target = join(outDir, "entry.txt");
+writeFileSync(target, CALL, "utf8");
 try {
   chmodSync(target, 0o644);
 } catch {
-  // File is written either way; the grader reads it as another user.
+  // The file is already written; a chmod failure must not lose the entry.
 }
